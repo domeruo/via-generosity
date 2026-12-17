@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>VisionIntoArt — Voyages</title>
+
+  <!-- FONT: Fraunces is a free stand-in for Roca One.
+       If you get Roca through Adobe Fonts, paste its <link> here
+       and put its name first in --font in style.css. -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300..600&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="style.css">
+
+  <script src="https://cdn.jsdelivr.net/npm/p5@2.4.0/lib/p5.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/p5.sound@0.4.2/dist/p5.sound.min.js"></script>
+
+</head>
+<body>
+
+  <!-- 1. ENTER -->
+  <section id="enter" class="panel coral">
+    <p class="caps">You are about to enter an<br>audio visual experience.</p>
+    <p class="caps">We recommend<br>headphones.</p>
+    <p class="caps">You can let it play or<br>travel at your own pace.</p>
+    <button id="start">START</button>
+  </section>
+
+  <!-- 2. ABOUT -->
+  <section id="about" class="panel navy">
+    <p class="big">
+      VisionIntoArt is a nonprofit and interdisciplinary arts production company
+      <span class="hl">dedicated to reimagining the way that art is created in the 21st century</span>.
+      Over the last 25 years, VIA has produced over 25 major opera and music projects
+      that expand the frontiers of culture and shape the future of art.
+    </p>
+  </section>
+
+  <!-- 3. WE CARE ABOUT -->
+  <section id="care" class="panel navy">
+
+    <div class="care">
+      <h3>We care about expanding how art is made and shared.</h3>
+      <div class="row">
+        <p>We partner with leading arts institutions, universities and foundations to explore how art can be created, sustained and shared across new mediums and artistic ecosystems—documenting our learning to advance artistry and impact across communities and industries.</p>
+        <span class="arrow"></span>
+        <button class="care-btn"><span class="dot"></span>I care about this too!</button>
+      </div>
+    </div>
+
+    <div class="care">
+      <h3>We care about expanding narratives told on stage.</h3>
+      <div class="row">
+        <p>We center voices and histories that are often unseen, overlooked or forgotten, and we use art to build empathy across divides.</p>
+        <span class="arrow"></span>
+        <button class="care-btn"><span class="dot"></span>I care about this too!</button>
+      </div>
+    </div>
+
+    <div class="care">
+      <h3>We care about building artist-centered, accessible spaces.</h3>
+      <div class="row">
+        <p>We pioneer spaces and collaborative methods that center each artist's unique experiences, expressions and creative practices. We work to make opera more accessible and equitable for artists and audiences alike.</p>
+        <span class="arrow"></span>
+        <button class="care-btn"><span class="dot"></span>I care about this too!</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4. NEXT -->
+  <section id="next" class="panel navy">
+    <h2>Next, you’ll see all the places we’ve been!</h2>
+    <p class="big">
+      From the Royal Ballet and Opera in London, to the Metropolitan Museum of Art
+      in New York, to the historic Puebla Cathedral in Mexico to the Artscape Theater
+      in Cape Town—see our mission in action!
+    </p>
+  </section>
+
+  <!-- 5. MAP + PROJECTS (p5 canvas lives here) -->
+  <section id="stage">
+    <div id="canvas-holder"></div>
+  </section>
+
+  <!-- 6. VIA GENEROSITY (last page) -->
+  <section id="give" class="panel">
+    <h2>Support the Work You Believe In</h2>
+    <p class="give-kicker">VIA Generosity</p>
+    <p class="give-lead">
+      Your gifts allow us to dream big and plan boldly. They also allow us to sustain the daily
+      work that makes those dreams possible. Click the donate button below to make a one-time
+      donation, to support a specific initiative or become a monthly supporter!
+      We are raising <strong>$50,000</strong> to support the following three initiatives:
+    </p>
+
+    <ol class="give-list">
+      <li>
+        <span class="num">1</span>
+        <h3>Take the Work on Tour</h3>
+        <p>Bring these productions to new stages, new cities and new audiences who may never have seen opera like this before.</p>
+      </li>
+      <li>
+        <span class="num">2</span>
+        <h3>Make New Work Possible</h3>
+        <p>Support the workshops, rehearsals and artists behind every project, paid fairly for their craft.</p>
+      </li>
+      <li>
+        <span class="num">3</span>
+        <h3>Innovate for Access</h3>
+        <p>Build tools that make opera more accessible and equitable for artists and audiences alike.</p>
+      </li>
+    </ol>
+
+    <div class="give-cta">
+      <!-- DONATE LINK: VIA's donation form -->
+      <a class="donate" href="https://www.zeffy.com/en-US/donation-form/2292a5a6-9a11-4ed7-b745-cf27fef7eb2e"
+         target="_blank" rel="noopener">Donate today</a>
+    </div>
+  </section>
+
+  <script src="sketch.js"></script>
+</body>
+</html>
