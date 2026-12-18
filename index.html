@@ -5,12 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>VisionIntoArt — Voyages</title>
 
-  <!-- FONT: Fraunces is a free stand-in for Roca One.
-       If you get Roca through Adobe Fonts, paste its <link> here
-       and put its name first in --font in style.css. -->
+  <!-- FONTS: Roca (titles) from Adobe Fonts, Open Sans (body text) from Google Fonts -->
+  <link rel="stylesheet" href="https://use.typekit.net/czs0yna.css">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300..600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;600&display=swap" rel="stylesheet">
 
   <link rel="stylesheet" href="style.css">
 
@@ -22,25 +21,30 @@
 
   <!-- 1. ENTER -->
   <section id="enter" class="panel coral">
-    <p class="caps">You are about to enter an<br>audio visual experience.</p>
-    <p class="caps">We recommend<br>headphones.</p>
-    <p class="caps">You can let it play or<br>travel at your own pace.</p>
+    <div class="fit">
+      <p class="caps">You are about to enter an <br>audio visual experience.</p>
+      <p class="caps">We recommend <br>headphones.</p>
+      <p class="caps">You can let it play or <br>travel at your own pace.</p>
+    </div>
     <button id="start">START</button>
   </section>
 
   <!-- 2. ABOUT -->
   <section id="about" class="panel navy">
+    <div class="fit">
     <p class="big">
       VisionIntoArt is a nonprofit and interdisciplinary arts production company
       <span class="hl">dedicated to reimagining the way that art is created in the 21st century</span>.
       Over the last 25 years, VIA has produced over 25 major opera and music projects
       that expand the frontiers of culture and shape the future of art.
     </p>
+    </div>
   </section>
 
   <!-- 3. WE CARE ABOUT -->
   <section id="care" class="panel navy">
 
+    <div class="fit">
     <div class="care">
       <h3>We care about expanding how art is made and shared.</h3>
       <div class="row">
@@ -67,16 +71,20 @@
         <button class="care-btn"><span class="dot"></span>I care about this too!</button>
       </div>
     </div>
+    </div>
   </section>
 
   <!-- 4. NEXT -->
   <section id="next" class="panel navy">
+    <div class="fit">
     <h2>Next, you’ll see all the places we’ve been!</h2>
     <p class="big">
       From the Royal Ballet and Opera in London, to the Metropolitan Museum of Art
       in New York, to the historic Puebla Cathedral in Mexico to the Artscape Theater
       in Cape Town—see our mission in action!
     </p>
+    </div>
+    <button class="next-down" aria-label="Scroll down to the map"></button>
   </section>
 
   <!-- 5. MAP + PROJECTS (p5 canvas lives here) -->
@@ -121,5 +129,48 @@
   </section>
 
   <script src="sketch.js"></script>
+
+  <!-- If the site couldn't start (browser too old), say so instead of showing a blank page -->
+  <script>
+    (function () {
+      function warn() {
+        if (window.viaReady || document.getElementById("oldbrowser")) return;
+        var box = document.createElement("div");
+        box.id = "oldbrowser";
+        box.innerHTML = "This experience needs a newer browser. Please update your browser, " +
+          "or open this page in the latest Chrome, Safari, Firefox or Edge." +
+          "<br><button type=\"button\">OK</button>";
+        document.body.appendChild(box);
+        box.getElementsByTagName("button")[0].onclick = function () { box.parentNode.removeChild(box); };
+      }
+      // Safari (and every browser on iPhone/iPad, which all run on Safari's engine) older than 15:
+      // the site may run, but some sound and video features won't. Show a gentle, dismissible note.
+      var ua = navigator.userAgent, oldWebKit = false;
+      var ios = ua.match(/OS (\d+)_\d+(_\d+)? like Mac OS X/);
+      var mac = !ios && /Safari\//.test(ua) && !/Chrome|Chromium|Edg|Firefox|OPR/.test(ua) && ua.match(/Version\/(\d+)/);
+      if (ios && parseInt(ios[1], 10) < 15) oldWebKit = true;
+      if (mac && parseInt(mac[1], 10) < 15) oldWebKit = true;
+      if (oldWebKit) {
+        window.addEventListener("load", function () {
+          var note = document.createElement("div");
+          note.id = "oldbrowser";
+          note.innerHTML = "You're using an older version of Safari, so some sound and video may not play. " +
+            (ios ? "For the full experience, update your device in Settings › General › Software Update, or visit on a computer."
+                 : "For the full experience, update Safari or open this page in the latest Chrome or Firefox.") +
+            "<br><button type=\"button\">Continue</button>";
+          document.body.appendChild(note);
+          note.getElementsByTagName("button")[0].onclick = function () { note.parentNode.removeChild(note); };
+        });
+      }
+
+      var modern = true;
+      try { new Function("var a = {}; return a?.b ?? 1;"); } catch (e) { modern = false; }
+      if (!modern || !window.Promise || !window.fetch) { warn(); return; }
+      // the site's own code didn't even run (too old to read it): tell them quickly
+      setTimeout(function () { if (!window.viaStarted) warn(); }, 6000);
+      // it ran but never finished starting (e.g. the drawing library failed): tell them later
+      setTimeout(warn, 40000);
+    })();
+  </script>
 </body>
 </html>
