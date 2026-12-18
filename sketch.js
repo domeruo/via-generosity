@@ -1,3 +1,5 @@
+window.viaStarted = true; // for the old-browser check in index.html
+
 // =====================================================
 //  PROJECTS — order here = order on the page
 //  Every project gets a title page. Then one page per item in `media`.
@@ -7,6 +9,8 @@
 //               { type: "video", file: "media/my-reel.mp4" }  (plays as the background, with its sound)
 //               { type: "gallery", files: [ "a.jpg", "b.jpg" ] } (swipe sideways through photos)
 //               { type: "split", file: "v.mp4", files: [ ... ] }  (video on top, photo carousel below)
+//               { type: "note", background: 0, title: "...", sub: "..." } (big text over the page before)
+//             a video can also have  text: { body: "...", at: 5 }  (words that fade in 5 s into it)
 //               { type: "explore", background: 0, items: [...] }  (players over a photo)
 //             empty list [] = title page only, for now
 //  soundFile: plays on all of this project's media pages (null = silent)
@@ -64,10 +68,17 @@ const projects = [
         items: [
           {
             kind: "video",
-            label: "Talk",
+            label: "To Have A Voice",
             file: "media/sensorium-ex-jakob.mp4",      // <-- VIDEO
             poster: "media/sensorium-ex-jakob.jpg",
-            caption: "Watch Jakob Nossell talk about what it means to have a voice at RBO Shift London"
+            caption: "Watch Jacob Nossell talk about what it means to have a voice at RBO Shift London"
+          },
+          {
+            kind: "video",
+            label: "Behind the Scenes",
+            file: "media/sensorium-ex-nyt.mp4",      // <-- VIDEO
+            poster: "media/sensorium-ex-nyt.jpg",
+            caption: "This fall the New York Times highlighted Sensorium Ex. Check out the behind the scenes footage"
           }
         ]
       }
@@ -109,7 +120,7 @@ const projects = [
     title: "Oceanic Verses",
     artists: "Paola Prestini & Donna Di Novelli",
     description: "A folk opera and song cycle with film, commissioned by Carnegie Hall.",
-    soundFile: "media/oceanic-verses.m4a", // <-- SOUND (plays behind the photos, drives the color effect)
+    soundFile: "media/oceanic-verses.m4a", // <-- SOUND (starts 17 s in, where the singing begins; drives the color effect)
     levelMax: 0.07,
     media: [
       {
@@ -126,6 +137,14 @@ const projects = [
           "media/oceanic-verses-mass-moca.jpg",
           "media/oceanic-verses-barbican.jpg"
         ]
+      },
+      {
+        type: "note", // text over the photos, slides up like the players do
+        background: 0, // keeps the gallery (on the photo they stopped at) behind it
+        title: "Oceanic Verses",
+        subtitle: "An Operatic Tableau By Paola Prestini",
+        sub: "See it live April 15, 2027",
+        venue: "at National Sawdust"
       }
     ],
     locations: [
@@ -168,7 +187,27 @@ const projects = [
     description: "An opera that sets Sor Juana's own words to her tale of the soul's hard search for knowledge.",
     soundFile: null, // the ritual video below plays its own sound
     media: [
-      { type: "video", file: "media/primero-sueno-ritual.mp4" } // <-- VIDEO (background, with sound)
+      {
+        type: "video",
+        file: "media/primero-sueno-ritual.mp4", // <-- VIDEO (background, with sound)
+        text: { // fades in over the video, lower right
+          body: "Our first meeting at the Sor Juana Cloister where we were blessed by Arturo Hernández and met with our esteemed advisory board.",
+          at: 5 // seconds into the video
+        }
+      },
+      {
+        type: "explore",
+        background: 0, // the ritual video keeps playing behind the player
+        items: [
+          {
+            kind: "video",
+            label: "Amable Trabajo",
+            file: "media/primero-sueno-amable.mp4", // <-- VIDEO
+            poster: "media/primero-sueno-amable.jpg",
+            caption: "Watch the music video of \u201cAmable Trabajo\u201d from the Primero Sue\u00f1o album"
+          }
+        ]
+      }
       // the earlier photo + sound, if you want them back:
       // { type: "image", file: "media/primero-sueno.jpg" }  (and soundFile: "media/primero-sueno.m4a", levelMax: 0.065)
     ],
@@ -213,7 +252,14 @@ const projects = [
     description: "",
     soundFile: null, // the video below plays its own sound
     media: [
-      { type: "video", file: "media/new-opera-die-silent.mp4" } // <-- VIDEO (background, with sound)
+      {
+        type: "video",
+        file: "media/new-opera-die-silent.mp4", // <-- VIDEO (background, with sound)
+        text: {
+          body: "Aria Excerpt \u201cSometimes Chance...\u201d featuring Brittany Renee and Forrest Eimold by Robin Coste Lewis and Paola Prestini. Executive Produced by Ava DuVernay",
+          at: 5
+        }
+      }
     ],
     locations: [
       { venue: "Shangri La Museum of Islamic Art", place: "Honolulu, HI, USA", lat: 21.2580, lon: -157.7948 }
@@ -227,7 +273,8 @@ const projects = [
 const NAVY = "#112A39";
 const CORAL = "#F64740";
 const CREAM = "#F3EADB";
-const FONT = "roca-one, Fraunces, Georgia, serif"; // same as --font in style.css
+const TITLE_FONT = "roca, Georgia, serif";                    // same as --title in style.css
+const BODY_FONT = "'Open Sans', Arial, Helvetica, sans-serif"; // same as --body
 
 // =====================================================
 //  GLOBALS
@@ -275,7 +322,7 @@ function pageTops() {
   // html panels (intro + the giving page); a panel taller than the screen gets a 2nd stop at its bottom
   for (let p of document.querySelectorAll(".panel")) {
     tops.push(p.offsetTop);
-    if (p.offsetHeight > H + 10) tops.push(p.offsetTop + p.offsetHeight - H);
+    if (p.offsetHeight > H + 60) tops.push(p.offsetTop + p.offsetHeight - H); // only when a real chunk is hidden
   }
   // one page per slide in the stage
   let st = document.getElementById("stage");
@@ -313,7 +360,9 @@ function slideTo(target, duration) {
 
 // one step in a direction; changing direction is allowed even mid-slide
 function pageStep(dir) {
-  if (focus) { exitFocus(); return; } // first scroll leaves the video/podcast
+  if (focus) exitFocus(); // close the video/podcast and keep going: keys, wheel and swipes all move one page
+  if (dir > 0 && maybeCareDonate()) return; // the Donate button rises in as its own step
+  hideCareDonate();
   if (moving && dir === moveDir) return; // already going that way
   goToPage(pageIndex + dir);
 }
@@ -369,6 +418,8 @@ window.addEventListener("wheel", e => {
 // keyboard
 window.addEventListener("keydown", e => {
   if (e.key === "Escape" && focus) { exitFocus(); return; }
+  if (["ArrowDown", "ArrowUp", "PageDown", "PageUp"].includes(e.key) && document.activeElement && document.activeElement.closest &&
+      document.activeElement.closest("audio, video")) document.activeElement.blur(); // a player's controls don't keep the arrows
   // a focused button or player keeps only the keys it needs; up/down always move pages
   let t = e.target.closest ? e.target : document.body;
   let inMedia = t.closest("audio, video");
@@ -395,8 +446,8 @@ window.addEventListener("touchend", e => {
   let dx = touchX - e.changedTouches[0].clientX;
   touchY = null;
   let g = currentGallery();
-  if (g && Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > 40) { galleryGo(g, Math.sign(dx)); return; } // sideways
-  if (Math.abs(dy) > 40) pageStep(Math.sign(dy));
+  if (g && Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > 30) { galleryGo(g, Math.sign(dx)); return; } // sideways
+  if (Math.abs(dy) > 25) pageStep(Math.sign(dy));
 });
 
 // if the page lands between pages (scrollbar drag, resize), settle on the nearest one
@@ -414,6 +465,61 @@ window.addEventListener("scroll", () => {
 });
 
 // =====================================================
+//  INTRO TEXT SIZE — grows/shrinks so it fills the middle of any screen
+// =====================================================
+// finds the largest font size where the block still fits in `frac` of the screen height
+function fitText(el, frac, maxPx, minPx = 16) {
+  let H = window.innerHeight;
+  let lo = minPx, hi = maxPx;
+  for (let i = 0; i < 14; i++) {
+    let mid = (lo + hi) / 2;
+    el.style.fontSize = mid + "px";
+    if (el.scrollHeight <= H * frac && el.scrollWidth <= el.clientWidth + 1) lo = mid;
+    else hi = mid;
+  }
+  el.style.fontSize = lo + "px";
+}
+
+// phones count the hidden address bar in CSS "100vh", so pages came out a little too tall
+// and needed an extra swipe. --vh is the real visible height.
+const IS_IOS = /iP(hone|ad|od)/.test(navigator.userAgent) ||
+  (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1); // iPads say they're Macs
+
+function setVH() {
+  let root = document.documentElement;
+  root.style.setProperty("--vh", window.innerHeight / 100 + "px");
+
+  // --safe-b: how much of the bottom of the page a browser bar may cover.
+  // Everything pinned to the bottom (arrows, buttons, contents, dock) is lifted by this much.
+  let hidden = 0;
+  let vv = window.visualViewport;
+  if (vv && vv.scale < 1.01) hidden = window.innerHeight - vv.height - vv.offsetTop; // bar drawn over the page
+  if (IS_IOS) { // Safari's bottom bar can slide back over content: keep clear of its full size
+    let probe = document.createElement("div");
+    probe.style.cssText = "position:fixed;top:0;height:100vh;height:100svh;visibility:hidden;pointer-events:none";
+    document.body.appendChild(probe);
+    hidden = Math.max(hidden, window.innerHeight - probe.offsetHeight);
+    probe.remove();
+  }
+  hidden = Math.max(0, Math.min(140, Math.round(hidden)));
+  root.style.setProperty("--safe-b", hidden + "px");
+}
+setVH();
+window.addEventListener("resize", setVH);
+if (window.visualViewport) window.visualViewport.addEventListener("resize", setVH);
+
+function fitIntro() {
+  let tall = window.innerHeight > window.innerWidth; // phones held upright get a bit more room
+  fitText(document.querySelector("#enter .fit"), 0.6, tall ? 40 : 50);
+  fitText(document.querySelector("#about .fit"), tall ? 0.6 : 0.55, 48);
+  fitText(document.querySelector("#next .fit"), tall ? 0.6 : 0.6, 48);
+  fitText(document.querySelector("#care .fit"), 0.84, 21, 11); // all three "We care" blocks fit on one screen
+}
+fitIntro();
+if (document.fonts) document.fonts.ready.then(fitIntro); // again once the font has loaded
+window.addEventListener("resize", fitIntro);
+
+// =====================================================
 //  INTRO BUTTONS (plain HTML, work before p5 starts)
 // =====================================================
 document.getElementById("start").addEventListener("click", () => {
@@ -421,9 +527,37 @@ document.getElementById("start").addEventListener("click", () => {
   goToPage(1);
 });
 
+document.querySelector("#next .next-down").addEventListener("click", () => pageStep(1));
+
 document.querySelectorAll(".care-btn").forEach(btn => {
   btn.addEventListener("click", () => btn.classList.toggle("on"));
 });
+
+// tapped "I care about this too!"? Moving on from that page brings up a Donate button (bottom right)
+const DONATE_URL = "https://www.zeffy.com/en-US/donation-form/2292a5a6-9a11-4ed7-b745-cf27fef7eb2e";
+// returns true when it just appeared: that scroll/swipe is used up, the next one moves on
+function maybeCareDonate() {
+  if (document.getElementById("care-donate") || !document.querySelector(".care-btn.on")) return false; // already up
+  let care = document.getElementById("care");
+  if (Math.abs(window.scrollY - care.offsetTop) > care.offsetHeight - 10) return false; // not on that page
+  let box = document.createElement("div");
+  box.id = "care-donate";
+  box.innerHTML = `<a href="${DONATE_URL}" target="_blank" rel="noopener">Donate</a>
+                   <button type="button" aria-label="Close">&times;</button>`;
+  document.body.appendChild(box);
+  box.querySelector("button").onclick = hideCareDonate;
+  requestAnimationFrame(() => requestAnimationFrame(() => box.classList.add("on"))); // rise up from below the screen
+  return true;
+}
+
+// slides back down out of view
+function hideCareDonate() {
+  let box = document.getElementById("care-donate");
+  if (!box || !box.classList.contains("on")) return;
+  box.classList.remove("on");
+  box.id = ""; // so it can rise again next time, even while this one is still sliding away
+  setTimeout(() => box.remove(), 800);
+}
 
 // =====================================================
 //  SETUP
@@ -460,16 +594,20 @@ async function setup() {
       }
       if (m.type === "video" || m.type === "split") {
         m.vid = createVideo(m.file);
-        m.vid.hide(); // drawn onto the canvas instead
+        m.vid.addClass("bgvideo"); // kept on the page but invisible (Safari won't play fully hidden videos)
         m.vid.elt.loop = true;
         m.vid.elt.playsInline = true;
-        m.vid.elt.preload = "metadata"; // only a peek; the full video loads when the visitor gets close
+        m.vid.elt.setAttribute("playsinline", ""); // iPhone: play inside the page, not full screen
+        m.vid.elt.setAttribute("webkit-playsinline", "");
+        watchBgVideo(m, p);
+        m.vid.elt.preload = "none"; // loads only when the visitor gets close (see preloadNearby)
         m.blur = createGraphics(160, 100); // small blurred copy, stretched = soft backdrop
         m.blur.drawingContext.filter = "blur(6px)";
       }
     }
   }
-  amp = new p5.Amplitude();
+  // if this browser can't run p5.sound, the photos still show, just without the sound effect
+  try { amp = new p5.Amplitude(); } catch (err) { amp = null; console.warn("Sound effect not supported here:", err); }
 
   // slides: map, then for each project its title page + one page per media item
   slides.push({ type: "map" });
@@ -485,6 +623,8 @@ async function setup() {
     if (s.type !== "media") return;
     let m = projects[s.project].media[s.item];
     if (m.type === "explore") s.el = buildExplore(m, s.project);
+    if (m.type === "note") s.el = buildNote(m);
+    if (m.text) s.cap = buildCaption(m);
     if (m.type === "gallery" || m.type === "split") s.ui = buildGalleryUI(m);
   });
 
@@ -498,6 +638,7 @@ async function setup() {
   buildTOC();
   buildMapUI();
   buildDock();
+  window.viaReady = true; // the page started fine (see the browser check in index.html)
 }
 
 // group locations that share coordinates into one pin
@@ -528,8 +669,16 @@ function draw() {
   let i = floor(pos);
   let t = pos - i;
   current = round(pos);
-  preloadNearby(current);
-  updateProjectAudio(inStage ? current : -1);
+  if (!moving) {
+    preloadNearby(current);
+    updateProjectAudio(inStage ? current : -1);
+  } else {
+    // passing through (e.g. a jump from the contents): stop the old project's sound right away,
+    // but start nothing until the page lands, so only the destination's video downloads
+    let s = inStage ? slides[current] : null;
+    let proj = s && s.type === "media" ? s.project : -1;
+    if (proj !== activeAudioProject) updateProjectAudio(-1);
+  }
 
   background(NAVY);
   drawSlide(slides[i], 1);
@@ -540,6 +689,7 @@ function draw() {
   updateTOC();
   updateMapUI(pos, inStage);
   updateDock();
+  updateTimer(inStage);
 }
 
 function drawSlide(s, a) {
@@ -728,15 +878,22 @@ function buildMapUI() {
   mapUI.id("mapui");
   mapUI.parent("canvas-holder");
   mapUI.html(`
-    <p class="m-title">VIA on the Map</p>
-    <div class="m-chips">
-      <button data-p="-1" class="on">All projects</button>
-      ${projects.map((p, i) => `<button data-p="${i}">${p.title}</button>`).join("")}
+    <div class="m-top">
+      <p class="m-title">VIA on the Map</p>
+      <p class="m-sub">Click a location or a VIA project to explore</p>
+    </div>
+    <div class="m-bottom">
+      <div class="m-chips">
+        <button data-p="-1" class="on">All projects</button>
+        ${projects.map((p, i) => `<button data-p="${i}">${p.title}</button>`).join("")}
+      </div>
+      <button class="m-down" aria-label="Scroll down to the projects"></button>
     </div>`);
-  mapUI.elt.querySelectorAll("button").forEach(b => b.addEventListener("click", () => {
+  mapUI.elt.querySelector(".m-down").addEventListener("click", () => pageStep(1));
+  mapUI.elt.querySelectorAll(".m-chips button").forEach(b => b.addEventListener("click", () => {
     let k = Number(b.dataset.p);
     mapFilter = (k === mapFilter) ? -1 : k; // clicking the chosen one again shows all
-    mapUI.elt.querySelectorAll("button").forEach(x => x.classList.toggle("on", Number(x.dataset.p) === mapFilter));
+    mapUI.elt.querySelectorAll(".m-chips button").forEach(x => x.classList.toggle("on", Number(x.dataset.p) === mapFilter));
     hideCard();
   }));
 }
@@ -765,6 +922,7 @@ function buildDock() {
       <button class="d-play" aria-label="Pause">${ICON_PAUSE}</button>
       <div class="d-time" aria-label="Video progress"><span></span></div>
     </div>
+    <a class="d-donate" href="${DONATE_URL}" target="_blank" rel="noopener">Support</a>
     <button class="d-sound" aria-label="Mute sound"><i></i><i></i><i></i></button>`;
   document.body.appendChild(dock);
 
@@ -807,6 +965,7 @@ function currentBgVideo() {
 }
 
 function updateDock() {
+  dock.classList.toggle("has-donate", inStageNow && current > 0); // project pages only
   dockVideo = currentBgVideo();
   dock.classList.toggle("has-video", !!dockVideo);
   if (dockVideo) {
@@ -824,7 +983,7 @@ function updateDock() {
   // sound bars: real loudness for the photo sounds, a gentle pulse while a video/podcast plays
   let level = 0;
   let p = projects[activeAudioProject];
-  if (p && p.soundReady && p.sound.isPlaying()) level = constrain(amp.getLevel() / (p.levelMax || LEVEL_MAX), 0, 1);
+  if (p && p.soundReady && amp && p.sound.isPlaying()) level = constrain(amp.getLevel() / (p.levelMax || LEVEL_MAX), 0, 1);
   else if ([...document.querySelectorAll("video, audio")].some(el => !el.paused && !el.muted)) level = 0.6;
   if (siteMuted) level = 0;
   dock.querySelectorAll(".d-sound i").forEach((bar, k) => {
@@ -859,6 +1018,7 @@ function updateProjectAudio(slideIndex) {
   if (activeAudioProject !== -1) {
     const old = projects[activeAudioProject];
     if (old.soundReady) old.sound.stop();
+    old.clock = null;
     stopProjectVideos(activeAudioProject);
   }
   activeAudioProject = next;
@@ -874,7 +1034,7 @@ function updateProjectAudio(slideIndex) {
     const onLoaded = sound => {
       if (p.soundReady) return;
       p.sound = sound;
-      sound.connect(amp); // let amp hear it (same as pixelsound)
+      try { sound.connect(amp); } catch (err) {} // let amp hear it (same as pixelsound)
       p.soundReady = true;
       p.soundLoading = false;
       playProjectAudio(next);
@@ -886,8 +1046,13 @@ function updateProjectAudio(slideIndex) {
     };
 
     // newer p5.sound returns a promise, older versions use callbacks — handle both
-    const result = loadSound(p.soundFile, onLoaded, onFailed);
-    if (result && typeof result.then === "function") result.then(onLoaded, onFailed);
+    if (!amp) { onFailed("sound not supported in this browser"); }
+    else {
+      try {
+        const result = loadSound(p.soundFile, onLoaded, onFailed);
+        if (result && typeof result.then === "function") result.then(onLoaded, onFailed);
+      } catch (err) { onFailed(err); }
+    }
   }
 
   if (p.soundReady) playProjectAudio(next);
@@ -897,18 +1062,74 @@ function playProjectAudio(i) {
   const s = projects[i].sound;
   if (projects[i].held) return; // a podcast or video is playing
   if (activeAudioProject === i && s && !s.isPlaying()) {
+    let p = projects[i];
+    if (s.paused && p.clock) p.clock.start = audioNow(); // picking up where it was paused
+    else p.clock = { start: audioNow(), acc: 0 };      // fresh start
     setSoundVol(s, 0);              // start silent...
     s.loop();                       // older p5.sound: starts looping
     if (!s.isPlaying()) s.play();   // newer p5.sound: loop() only sets the flag
-    setSoundVol(s, siteMuted ? 0 : 1, 1.5); // ...and ease in over 1.5 s
+    setSoundVol(s, siteMuted ? 0 : 1, 2.5); // ...and ease in over 2.5 s
   }
+}
+
+// audio clock: stands still while the site is muted (the audio is suspended then too)
+function audioNow() {
+  try {
+    let c = getAudioContext();
+    let t = c.currentTime;
+    if (typeof t !== "number" && c.rawContext) t = c.rawContext.currentTime;
+    if (typeof t === "number") return t;
+  } catch (err) {}
+  return performance.now() / 1000;
+}
+
+// =====================================================
+//  TIMER: bottom left, how far into the sound / background video we are
+//  (not for the pop-up players: they have their own controls)
+// =====================================================
+let timerEl = null;
+function fmtTime(t) {
+  t = Math.max(0, Math.floor(t || 0));
+  return Math.floor(t / 60) + ":" + String(t % 60).padStart(2, "0");
+}
+function updateTimer(inStage) {
+  if (!timerEl) {
+    timerEl = document.createElement("div");
+    timerEl.id = "timer";
+    timerEl.setAttribute("aria-hidden", "true");
+    document.body.appendChild(timerEl);
+  }
+  let text = "";
+  let p = projects[activeAudioProject];
+  let tocOpen = document.getElementById("toc") && document.getElementById("toc").classList.contains("open");
+  if (inStage && p && !p.held && !focus && !tocOpen) {
+    let bg = currentBgVideo();
+    if (bg && bg.vid.elt.duration && !bg.vid.elt.paused) {
+      let v = bg.vid.elt;
+      text = fmtTime(v.currentTime) + " / " + fmtTime(v.duration);
+    } else if (p.soundReady && p.sound.isPlaying() && p.clock && p.clock.start !== null) {
+      let d = p.sound.duration();
+      let t = (p.clock.acc + audioNow() - p.clock.start) % d; // wraps round when it loops
+      text = fmtTime(t) + " / " + fmtTime(d);
+    }
+  }
+  if (text) timerEl.textContent = text;
+  timerEl.classList.toggle("on", !!text);
 }
 
 // volume for p5 sounds (old and new p5.sound name it differently)
 function setSoundVol(snd, v, ramp = 0) {
   v = Math.max(v, 0.0001);
-  if (snd.setVolume) snd.setVolume(v, ramp);
-  else if (snd.amp) snd.amp(v, ramp);
+  if (snd.setVolume) { snd.setVolume(v, ramp); return; } // older p5.sound
+  // p5.sound 0.4: its amp() ramps a player that isn't the one playing, so ease the sound's output instead
+  let g = snd.output && snd.output.gain; // a plain Web Audio volume knob
+  if (g && g.linearRampToValueAtTime) {
+    let now = audioNow();
+    g.cancelScheduledValues(now);
+    g.setValueAtTime(g.value, now);
+    if (ramp > 0) g.linearRampToValueAtTime(v, now + ramp);
+    else g.setValueAtTime(v, now);
+  } else if (snd.amp) snd.amp(v, ramp);
 }
 
 // ease a <video>/<audio> in from silence so nothing starts loud
@@ -928,8 +1149,9 @@ function fadeInEl(el, dur = 1500) {
 // the mute button: silences everything the site plays
 function applyMute() {
   // 1. p5 sounds (photo soundtracks) all run through one audio engine: pause it
-  let ctx = typeof getAudioContext === "function" ? getAudioContext() : null;
-  if (ctx) (siteMuted ? ctx.suspend() : ctx.resume()).catch(() => {});
+  let ctx = null;
+  try { ctx = typeof getAudioContext === "function" ? getAudioContext() : null; } catch (err) {}
+  if (ctx) Promise.resolve(siteMuted ? ctx.suspend() : ctx.resume()).catch(() => {});
   // 2. every <video> and <audio> on the page (background videos, players, podcast)
   document.querySelectorAll("video, audio").forEach(el => { el.muted = siteMuted; });
   // background videos stay quiet while a player is open over them
@@ -958,7 +1180,6 @@ function drawTitle(i, a) {
   noTint();
 
   // measure everything first so the block sits in the middle of the screen
-  textFont(FONT);
   textStyle(NORMAL);
   let boxW = min(640, width - 80);
   let titleSize = min(48, width / 14);
@@ -966,8 +1187,10 @@ function drawTitle(i, a) {
   let descSize = min(21, width / 26);
   let placeSize = min(15, width / 34);
 
+  textFont(TITLE_FONT);
   textSize(titleSize);
   let titleLines = wrapLines(p.title.toUpperCase(), boxW);
+  textFont(BODY_FONT);
   textSize(descSize);
   let descLines = p.description ? wrapLines(p.description, boxW) : [];
   textSize(placeSize);
@@ -980,6 +1203,7 @@ function drawTitle(i, a) {
   let y = max(30, (height - h) / 2);
 
   // number in a cream circle
+  textFont(TITLE_FONT);
   textAlign(CENTER, CENTER);
   fill(cream);
   circle(width / 2, y + 45, 90);
@@ -995,10 +1219,12 @@ function drawTitle(i, a) {
   for (let l of titleLines) { text(l, width / 2, y); y += titleSize * 1.15; }
   if (p.artists) {
     y += 14;
+    textFont(TITLE_FONT); // artists in Roca, right under the title
     textSize(artistSize);
     text(p.artists, width / 2, y);
     y += artistSize * 1.3;
   }
+  textFont(BODY_FONT);
 
   // description
   if (descLines.length) {
@@ -1054,6 +1280,17 @@ function drawMediaSlide(i, j, a) {
   if (m.type === "video") drawVideoSlide(m, a);
   if (m.type === "gallery") drawGallerySlide(i, m, a);
   if (m.type === "split") drawSplitSlide(m, a);
+  if (m.type === "note") {
+    let bg = projects[i].media[m.background];
+    if (bg.type === "gallery") drawGallerySlide(i, bg, a);
+    if (bg.type === "image") drawImageSlide(i, bg, a);
+    if (bg.vid) drawVideoSlide(bg, a);
+    let veil = color(DARK);
+    veil.setAlpha(110 * a); // a little darker so the words read
+    noStroke();
+    fill(veil);
+    rect(0, 0, width, height);
+  }
   if (m.type === "explore") {
     let bg = projects[i].media[m.background]; // same photo or reel stays behind
     if (bg.type === "image") drawImageSlide(i, bg, a);
@@ -1215,23 +1452,88 @@ function preloadNearby(c) {
 }
 
 // background videos play only while their project is on screen
+// Every browser (Safari too) lets a silent video start on its own, so each background video
+// starts muted, and the sound comes on right after. If a browser still refuses,
+// a small "Tap to play" / "Tap for sound" button appears instead of a black screen.
 function startProjectVideos(i) {
   let p = projects[i];
   for (let m of p.media) {
     if (!m.vid) continue; // background videos (and the top of split pages)
     let v = m.vid.elt;
-    v.muted = !!p.held || siteMuted;
+    m.wantPlay = true;
     m.userPaused = false;
+    v.muted = true;
     fadeInEl(v); // ease into the sound
     let playing = v.play();
-    // browsers may refuse sound before the visitor has clicked: play silently instead
-    if (playing && playing.catch) playing.catch(() => { v.muted = true; v.play().catch(() => {}); });
+    if (playing && playing.catch) {
+      playing.catch(err => {
+        // NotAllowedError = the browser refused; anything else (e.g. still loading) is retried on "canplay"
+        if (err && err.name === "NotAllowedError") showTap(m, p, "Tap to play");
+      });
+    }
   }
 }
 
-function stopProjectVideos(i) {
-  for (let m of projects[i].media) if (m.vid) m.vid.elt.pause();
+function soundOn(m, p) {
+  if (siteMuted || p.held || m.soundBlocked || !m.vid.elt.muted) return; // silent on purpose / waiting for a tap / already has sound
+  m.unmuting = true;
+  m.vid.elt.muted = false;
+  setTimeout(() => { m.unmuting = false; }, 500);
 }
+
+function stopProjectVideos(i) {
+  for (let m of projects[i].media) {
+    if (!m.vid) continue;
+    m.wantPlay = false;
+    m.vid.elt.pause();
+    hideTap();
+  }
+}
+
+// keep background videos going when a browser gets in the way
+function watchBgVideo(m, p) {
+  let v = m.vid.elt;
+  // ready again after loading: try once more
+  v.addEventListener("canplay", () => {
+    if (m.wantPlay && !m.userPaused && v.paused) v.play().catch(() => {});
+  });
+  // once it's actually playing (silently), bring the sound in
+  v.addEventListener("playing", () => {
+    if (!m.wantPlay) return;
+    if (tapBtn && tapBtn.textContent === "Tap to play") hideTap();
+    soundOn(m, p);
+  });
+  // Safari may pause a video the moment its sound is turned on: go back to silent and offer a tap
+  v.addEventListener("pause", () => {
+    if (m.wantPlay && !m.userPaused && m.unmuting) {
+      m.soundBlocked = true; // don't try again until the visitor taps
+      v.muted = true;
+      v.play().catch(() => {});
+      showTap(m, p, "Tap for sound");
+    }
+  });
+}
+
+let tapBtn = null;
+function showTap(m, p, label) {
+  if (!tapBtn) {
+    tapBtn = document.createElement("button");
+    tapBtn.id = "tapplay";
+    document.body.appendChild(tapBtn);
+  }
+  tapBtn.textContent = label;
+  tapBtn.style.display = "block";
+  tapBtn.onclick = () => { // a tap counts as permission in every browser
+    let v = m.vid.elt;
+    hideTap();
+    enableAudio();
+    m.soundBlocked = false;
+    m.userPaused = false;
+    v.muted = siteMuted || !!p.held;
+    v.play().catch(() => {});
+  };
+}
+function hideTap() { if (tapBtn) tapBtn.style.display = "none"; }
 
 function muteProjectVideos(i, muted) {
   for (let m of projects[i].media) if (m.vid) m.vid.elt.muted = muted || siteMuted;
@@ -1250,7 +1552,7 @@ function buildExplore(m, projectIndex) {
   el.addClass("explore");
   el.parent("canvas-holder");
 
-  let html = "";
+  let html = `<div class="ex-rows">`;
   m.items.forEach((it, k) => {
     let player = it.kind === "video"
       ? `<div class="ex-video">
@@ -1271,6 +1573,8 @@ function buildExplore(m, projectIndex) {
         </div>
       </div>`;
   });
+
+  html += `</div>`;
 
   // listening mode: transcript + "keep scrolling" arrow (hidden until the podcast plays)
   html += `
@@ -1311,8 +1615,29 @@ function buildExplore(m, projectIndex) {
   });
   el.elt.querySelector(".ex-down").addEventListener("click", exitFocus);
 
+  fitExplore(el.elt);
+  // posters change the box sizes once they arrive: measure again
+  el.elt.querySelectorAll("video").forEach(v => v.addEventListener("loadedmetadata", () => fitExplore(el.elt)));
   return el;
 }
+
+// shrink the boxes + captions just enough to fit the screen (phones, short laptop screens)
+function fitExplore(box) {
+  let rows = box.querySelector(".ex-rows");
+  if (!rows) return;
+  rows.style.transform = "none";
+  let cs = getComputedStyle(box);
+  let availH = box.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+  let availW = box.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+  let k = Math.min(1, availH / rows.scrollHeight, availW / rows.scrollWidth);
+  rows.style.transform = k < 1 ? `scale(${k.toFixed(3)})` : "none";
+}
+
+function fitAllExplore() {
+  document.querySelectorAll(".explore:not(.note)").forEach(fitExplore);
+}
+window.addEventListener("resize", fitAllExplore);
+if (document.fonts) document.fonts.ready.then(fitAllExplore);
 
 // ---------- watching / listening: the media takes over the page ----------
 let focus = null; // { el, media, mode } while a video or podcast fills the page
@@ -1375,9 +1700,38 @@ function escapeHTML(t) {
   return t.replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 }
 
+// big text page (e.g. Oceanic Verses): title + line underneath, top left
+function buildNote(m) {
+  let el = createDiv();
+  el.addClass("explore");
+  el.addClass("note");
+  el.parent("canvas-holder");
+  el.html(`
+    <h2 class="note-title">${m.title}</h2>
+    ${m.subtitle ? `<p class="note-subtitle">${m.subtitle}</p>` : ""}
+    ${m.sub ? `<p class="note-sub">${m.sub}</p>` : ""}
+    ${m.venue ? `<p class="note-venue">${m.venue}</p>` : ""}`);
+  return el;
+}
+
+// caption over a background video (fades in at m.text.at seconds)
+function buildCaption(m) {
+  let el = createDiv();
+  el.addClass("vcap");
+  el.parent("canvas-holder");
+  el.html(`<p>${m.text.body}</p>`);
+  return el;
+}
+
 // slide each explore layer with the scroll: from below, into place, then up and away
 function updateOverlays(pos) {
   slides.forEach((s, k) => {
+    if (s.cap) { // words that fade in a few seconds into a video
+      let m = projects[s.project].media[s.item];
+      let here = inStageNow && k === current && !focus;
+      if (!here) { m.capShown = false; s.cap.removeClass("on"); }
+      else if (m.capShown || m.vid.elt.currentTime >= m.text.at) { m.capShown = true; s.cap.addClass("on"); }
+    }
     if (s.ui) { // gallery buttons: fade in on their page
       let o = constrain(1 - Math.abs(pos - k) * 2, 0, 1);
       s.ui.style("opacity", o);
@@ -1386,6 +1740,7 @@ function updateOverlays(pos) {
     if (!s.el) return;
     let local = pos - k; // -1 = one page below, 0 = on screen, 1 = one page above
     if (Math.abs(local) < 1) {
+      if (!s.el.hasClass("on")) fitExplore(s.el.elt); // measure again now that it's showing
       s.el.addClass("on");
       s.el.style("transform", `translateY(${-local * 100}%)`);
     } else if (s.el.hasClass("on")) {
@@ -1405,7 +1760,10 @@ function holdProjectSound(i, media) {
   document.querySelectorAll(".explore audio, .explore video").forEach(x => { if (x !== media) x.pause(); });
   let p = projects[i];
   p.held = true;
-  if (p.soundReady && p.sound.isPlaying()) p.sound.pause();
+  if (p.soundReady && p.sound.isPlaying()) {
+    p.sound.pause();
+    if (p.clock && p.clock.start !== null) { p.clock.acc += audioNow() - p.clock.start; p.clock.start = null; }
+  }
   muteProjectVideos(i, true); // reel keeps moving, silently
 }
 
