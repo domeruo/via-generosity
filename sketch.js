@@ -92,8 +92,8 @@ const projects = [
   },
   {
     title: "Division of Time",
-    artists: "",
-    description: "",
+    artists: "Eric Nathan & Jeffrey Zeigler",
+    description: " an ambitious synthesis of music, movement, and innovation, exploring the dynamic interplay between human creativity, mechanical precision, and the ever-blurring boundaries between the two",
     soundFile: null, // the reel below plays its own sound
     media: [
       { type: "video", file: "media/division-of-time-reel.mp4" }, // <-- REEL (background, with sound)
